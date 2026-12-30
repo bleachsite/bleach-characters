@@ -1809,6 +1809,35 @@ const BUTTERFLY_PAUSE = [25, 45];
 
   setTimeout(arrive, BUTTERFLY_FIRST * 1000);
 })();
+
+/* ---------- «Назад» закрывает окно, а не уводит с сайта ---------- */
+{
+  const windows = [...document.querySelectorAll('dialog')];
+  let added = false; // добавлен ли лишний шаг в историю браузера
+
+  function sync() {
+    const open = windows.some((w) => w.open);
+    if (open && !added) {         // окно открылось: добавляем шаг, чтобы было куда вернуться
+      const address = location.href;
+      history.replaceState(null, '', location.pathname + location.search);
+      history.pushState(null, '', address);
+      added = true;
+    } else if (!open && added) {  // закрыли крестиком, Esc или нажатием мимо: убираем шаг
+      added = false;
+      history.back();
+    }
+  }
+
+  windows.forEach((w) => new MutationObserver(sync).observe(w, { attributeFilter: ['open'] }));
+
+  addEventListener('popstate', () => { // жест или кнопка «назад»
+    if (!added || location.hash) return;
+    added = false;
+    windows.forEach((w) => w.close());
+  });
+
+  sync(); // если сайт открыли сразу по ссылке на персонажа
+}
 </script>
 </body>
 </html>
